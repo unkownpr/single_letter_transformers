@@ -19,7 +19,7 @@ from tokenizer import CharTokenizer
 # Hyperparameters
 # ---------------------------------------------------------------------------
 # Shared dataset lives one level up in ../data/ .
-DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "temiz_isimler.txt")
+DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "temiz_renkler.txt")
 BATCH_SIZE = 64
 BLOCK_SIZE = 16        # context length used during training (<= cfg.max_seq_len)
 STEPS = 3000

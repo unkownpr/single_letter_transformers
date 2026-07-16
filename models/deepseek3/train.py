@@ -15,7 +15,7 @@ from tokenizer import CharTokenizer
 # ---------------------------------------------------------------------------
 # Hyperparameters
 # ---------------------------------------------------------------------------
-DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "temiz_isimler.txt")
+DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "temiz_renkler.txt")
 BATCH_SIZE = 64
 BLOCK_SIZE = 16
 STEPS = 5000           # sparse routing needs a little longer to settle than the dense models

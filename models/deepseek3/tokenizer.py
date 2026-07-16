@@ -6,7 +6,7 @@ names file, so it contains exactly the characters that appear in the data
 marker).
 
 Usage:
-    tok = CharTokenizer.from_file("temiz_isimler.txt")
+    tok = CharTokenizer.from_file("temiz_renkler.txt")
     ids = tok.encode("ali")        # -> [..]
     tok.decode(ids)                # -> "ali"
     tok.newline_id                 # id of "\n", the name separator / stop token

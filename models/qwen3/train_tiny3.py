@@ -20,7 +20,7 @@ from config import ModelConfig
 from model import TinyQwen
 from tokenizer import CharTokenizer
 
-DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "temiz_isimler.txt")
+DATA_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "temiz_renkler.txt")
 BATCH_SIZE = 64
 BLOCK_SIZE = 16
 STEPS = 8000

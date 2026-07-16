@@ -2,7 +2,7 @@
 
 Tiny, **from-scratch** implementations of modern LLM architectures, each small enough
 to read top to bottom and train on a laptop CPU in under a minute. Every model learns
-the same toy task — **generate Turkish first names one letter at a time** — so you can
+the same toy task — **generate Turkish color names one letter at a time** — so you can
 compare architectures directly instead of getting lost in scale.
 
 Four language-model architectures, same task, side by side — all under
@@ -38,7 +38,7 @@ concept on pencil-friendly numbers your students can check by hand. See
 ## Bonus: BPE tokenizer
 
 Every model above is **character-level** — one token per Turkish letter, a fixed
-29-letter + newline vocabulary. [`BPE_tokenize.py`](BPE_tokenize.py) shows the next
+~29-letter + newline vocabulary. [`BPE_tokenize.py`](BPE_tokenize.py) shows the next
 step real tokenizers take: **Byte-Pair Encoding**, which starts from single characters
 and repeatedly merges the most frequent adjacent pair into a new token, so common
 chunks (`"al"`, `"ma"`, `" da "`) become one token instead of many.
@@ -74,18 +74,25 @@ ready example, trained on the Nasreddin Hoca text in
 - **Each folder is self-contained** — copies of the shared simple modules live in each, so
   you can study one architecture without jumping between directories.
 - **No `transformers` dependency.** Just `torch`.
-- Character-level: every token is a single Turkish letter; `\n` marks the start/end of a name.
+- Character-level: every token is a single Turkish letter; `\n` marks the start/end of a word.
 
 ## Data
 
-- [`data/isimler.txt`](data/isimler.txt) — raw names (UPPERCASE, some multi-name lines)
-- [`data/temizle_isimler.py`](data/temizle_isimler.py) — lowercases (correct Turkish `I/İ`),
-  splits multi-name lines, dedupes
-- [`data/temiz_isimler.txt`](data/temiz_isimler.txt) — **921 cleaned names**, one per line
-  (29 Turkish letters + newline)
-- [`data/ornek_metin.txt`](data/ornek_metin.txt) — a short Turkish text (used by the BPE demo)
+The models train on a tiny list of **Turkish color names** — small on purpose, so a run
+finishes in seconds and you can eyeball what the model learned.
 
-Regenerate the clean file: `cd data && python3 temizle_isimler.py`
+- [`data/renkler.txt`](data/renkler.txt) — raw colors (UPPERCASE, some multi-word lines)
+- [`data/temizle_renkler.py`](data/temizle_renkler.py) — lowercases (correct Turkish `I/İ`),
+  splits multi-word lines, dedupes
+- [`data/temiz_renkler.txt`](data/temiz_renkler.txt) — **~35 cleaned color names**, one per
+  line (29 Turkish letters + newline)
+
+Regenerate the clean file: `cd data && python3 temizle_renkler.py`
+
+> Want a bigger, harder task? A **Turkish first-names** dataset ships too —
+> [`data/isimler.txt`](data/isimler.txt) + [`data/temizle_isimler.py`](data/temizle_isimler.py)
+> (regenerate `data/temiz_isimler.txt`, ~921 names). Point any `train.py`'s `DATA_FILE`
+> (or the notebook's `DATA_FILE`) at it to switch.
 
 ## Run it
 
@@ -93,19 +100,22 @@ Each folder works the same way. From inside a model folder:
 
 ```bash
 cd models/qwen3        # or models/qwen3_5, models/gemma4, or models/deepseek3
-python3 train.py        # trains a few thousand steps, prints loss, samples names, saves a checkpoint
-python3 generate.py 20      # generate 20 names
-python3 generate.py 20 0.7  # lower temperature = safer / more common names
+python3 train.py        # trains a few thousand steps, prints loss, samples colors, saves a checkpoint
+python3 generate.py 20      # generate 20 colors
+python3 generate.py 20 0.7  # lower temperature = safer / more common colors
 ```
 
 > [`acestep/`](acestep/) is the exception: same `train.py` entry point (it trains four
 > stages in series, ~80s on CPU), but `python3 generate.py a` takes a **letter** and writes
-> `out.wav` instead of printing names. See its own README for the four-region walkthrough.
+> `out.wav` instead of printing words. See its own README for the four-region walkthrough.
 
 > This project uses **pyenv**, pinned to **Python 3.13.3** via [`.python-version`](.python-version)
 > (run `pyenv install 3.13.3` once if needed). The old `.venv/` is not used.
 
 ## Use in a Jupyter notebook
+
+The quickest tour is [`demo.ipynb`](demo.ipynb): it trains all four architectures in one
+kernel, side by side, and prints a summary table. To do it by hand:
 
 Start the notebook from the repo root (`jupyter lab` or `jupyter notebook`). Each model
 folder uses flat imports (`from model import ...`), so add the folder you want to
@@ -113,7 +123,7 @@ folder uses flat imports (`from model import ...`), so add the folder you want t
 
 > **One architecture per kernel.** All model folders share module names
 > (`model.py`, `config.py`, …). To switch architectures, **restart the kernel** so the
-> right modules get imported.
+> right modules get imported (the demo notebook clears `sys.modules` instead).
 
 **Train from a cell** (simplest — just run the script):
 
@@ -130,8 +140,8 @@ from config import ModelConfig
 from model import TinyQwen                         # TinyQwen35 / TinyGemma / TinyDeepSeek in the others
 from tokenizer import CharTokenizer
 
-tok = CharTokenizer.from_file("data/temiz_isimler.txt")
-data = torch.tensor(tok.encode(open("data/temiz_isimler.txt", encoding="utf-8").read()))
+tok = CharTokenizer.from_file("data/temiz_renkler.txt")
+data = torch.tensor(tok.encode(open("data/temiz_renkler.txt", encoding="utf-8").read()))
 
 cfg = ModelConfig(vocab_size=tok.vocab_size)
 model = TinyQwen(cfg)
@@ -150,7 +160,7 @@ for step in range(1, 2001):
 torch.save({"model": model.state_dict(), "chars": tok.chars, "cfg": cfg}, "models/qwen3/tiny_qwen.pt")
 ```
 
-**Load a trained checkpoint and generate names:**
+**Load a trained checkpoint and generate colors:**
 
 ```python
 import sys, torch
@@ -162,7 +172,7 @@ ckpt = torch.load("models/qwen3/tiny_qwen.pt", map_location="cpu", weights_only=
 tok = CharTokenizer(ckpt["chars"])
 model = TinyQwen(ckpt["cfg"]); model.load_state_dict(ckpt["model"]); model.eval()
 
-start = torch.full((10, 1), tok.eos_id, dtype=torch.long)   # every name starts at EOS/newline
+start = torch.full((10, 1), tok.eos_id, dtype=torch.long)   # every word starts at EOS/newline
 out = model.generate(start, max_new_tokens=model.cfg.max_seq_len,
                      temperature=0.8, eos_id=tok.eos_id)     # stops each row at EOS
 for row in out.tolist():
@@ -180,15 +190,16 @@ Checkpoint paths and model classes per folder:
 
 ## Results (toy run, CPU)
 
-All four drop from the uniform baseline loss (`ln 30 ≈ 3.40`) to ~0.5 and produce
-plausible Turkish names:
+The color list is tiny (~35 words), so every model drops from the uniform baseline loss
+(`ln 29 ≈ 3.37`) to ~0.15 and mostly reproduces real colors, with the occasional plausible
+blend (`veflatun`, `kiremit`, `camgöbeği`):
 
-| Model       | Params             | Final loss | Sample names                  |
-| ----------- | ------------------ | ---------- | ----------------------------- |
-| Qwen3       | ~20k               | ~0.45      | nurhan, oktay, nalan, bedriye |
-| Qwen3.5     | ~42k               | ~0.54      | nevin, şebnem, orhan, cemal   |
-| Gemma       | ~63k               | ~0.56      | selda, zeliha, erkan, rabia   |
-| DeepSeek-V3 | ~48k (~36k active) | ~0.58      | zafer, habibe, ferman, cömert |
+| Model       | Params             | Final loss | Sample colors                   |
+| ----------- | ------------------ | ---------- | ------------------------------- |
+| Qwen3       | ~20k               | ~0.17      | vişne, mor, mavi, camgöbeği     |
+| Qwen3.5     | ~42k               | ~0.14      | haki, mavi, bej, yavruağzı      |
+| Gemma       | ~63k               | ~0.15      | eflatun, camgöbeği, krem, yeşil |
+| DeepSeek-V3 | ~48k (~36k active) | ~0.17      | turkuaz, mor, gri, altın        |
 
 ## The architectures in one paragraph each
 
@@ -216,7 +227,7 @@ router sends each token to its **top-2** of 4 small experts (plus one always-on
 shared expert), and load is balanced **aux-loss-free** by nudging a per-expert
 selection bias after every step. See [`models/deepseek3/`](models/deepseek3/).
 
-**ACE-Step v1.5 (the outlier).** Not a single LM and not the names task — it is a
+**ACE-Step v1.5 (the outlier).** Not a single LM and not the colors task — it is a
 **two-brain audio pipeline**, so here each Turkish letter is a _tag_ whose "song" is a tiny
 waveform. A low-resolution autoregressive **planner LM** (the reused TinyQwen) writes a coarse
 **5Hz code** blueprint; an **FSQ** bridge turns those discrete codes into a continuous "source
